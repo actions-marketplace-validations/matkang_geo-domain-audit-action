@@ -1,0 +1,58 @@
+name: 'GEO & Domain Security Audit'
+description: 'Audit domain AI-search (GEO), llms.txt, robots.txt, and DMARC/SPF email security in CI/CD with score gates.'
+author: 'matkang'
+branding:
+  icon: 'check-circle'
+  color: 'green'
+inputs:
+  domain:
+    description: 'Domain or URL to audit, for example stripe.com or https://stripe.com.'
+    required: true
+  min-geo-score:
+    description: 'Fail the job when the GEO / AI-search readiness score (0-100) is below this threshold. 0 disables the gate.'
+    required: false
+    default: '0'
+  min-email-score:
+    description: 'Fail the job when the email deliverability and domain security score (0-100) is below this threshold. 0 disables the gate.'
+    required: false
+    default: '0'
+  require-llms-txt:
+    description: 'Fail the job when the domain does not serve a valid llms.txt (true/false).'
+    required: false
+    default: 'false'
+  require-dmarc-reject:
+    description: 'Fail the job when the DMARC policy is not p=reject (true/false).'
+    required: false
+    default: 'false'
+  rapidapi-key:
+    description: 'Optional RapidAPI key for high-volume usage through the RapidAPI gateway. Without it, the public endpoints are used. If the key is rejected or rate-limited, the action falls back to the public endpoints.'
+    required: false
+    default: ''
+  comment-pr:
+    description: 'Post or update a sticky pull request comment (marker <!-- geo-domain-audit-action -->) on pull_request events when github-token is available.'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'Token used to post the sticky PR comment. Needs pull-requests: write.'
+    required: false
+    default: ${{ github.token }}
+  fail-on-error:
+    description: 'Fail the job when an audit API cannot be reached or returns an error (true/false). When false, the error is reported as a warning and passed=false.'
+    required: false
+    default: 'true'
+outputs:
+  geo-score:
+    description: 'GEO / AI-search readiness score from 0 to 100.'
+  email-score:
+    description: 'Email deliverability and domain security score from 0 to 100.'
+  email-grade:
+    description: 'Letter grade for the email and domain security score (for example A, B+).'
+  has-llms-txt:
+    description: 'true when the domain serves a valid llms.txt, otherwise false.'
+  dmarc-policy:
+    description: 'DMARC policy: reject, quarantine, none, or missing.'
+  passed:
+    description: 'true when every configured gate passed and both audits completed.'
+runs:
+  using: 'node24'
+  main: 'dist/action.cjs'
